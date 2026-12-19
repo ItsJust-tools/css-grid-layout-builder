@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { ToolShell, LoadingSkeleton } from '../../src/components/tool-shell/tool-shell';
 import type { ToolConfig, ToolPlugin } from '../../src/types';
 
@@ -119,9 +119,17 @@ describe('ToolShell', () => {
 
     fireEvent.click(screen.getByLabelText('Keyboard shortcuts'));
 
-    expect(await screen.findByRole('dialog', { name: 'Keyboard shortcuts' })).toBeInTheDocument();
+    const dialog = await screen.findByRole('dialog', { name: 'Keyboard shortcuts' });
+    // Wait for the overlay's mount effects (which attach the document keydown
+    // listener and focus the close button) to run before asserting on Escape.
+    // This makes the test deterministic under CI load, where the lazy overlay
+    // can commit its DOM before its effects flush.
+    await screen.findByLabelText('Close shortcuts');
+    expect(dialog).toBeInTheDocument();
     fireEvent.keyDown(document, { key: 'Escape' });
-    expect(screen.queryByRole('dialog', { name: 'Keyboard shortcuts' })).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Keyboard shortcuts' })).not.toBeInTheDocument()
+    );
   });
 });
 
