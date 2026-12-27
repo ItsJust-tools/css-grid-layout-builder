@@ -47,4 +47,4 @@ next-env.d.ts
 /blob-report/
 
 # claude
-.claude/
+.claude/AGENTS.md
